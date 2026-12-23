@@ -10,7 +10,6 @@ A single-file web page that shows whether the DeepSeek API is currently in **pea
 
 > Not affiliated with or endorsed by DeepSeek. See [Disclaimer](#disclaimer).
 
-<!-- Screenshot placeholder: add the image to the repository as docs/screenshot.png -->
 ![Off-Peak Radar screenshot](docs/screenshot.png)
 
 ## Features

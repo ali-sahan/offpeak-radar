@@ -8,6 +8,12 @@
 <meta property="og:title" content="Off-Peak Radar">
 <meta property="og:description" content="Unofficial live peak / off-peak pricing clock for the DeepSeek API, in your own time zone.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://ali-sahan.github.io/offpeak-radar/">
+<meta property="og:image" content="https://ali-sahan.github.io/offpeak-radar/docs/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Off-Peak Radar: countdown to the next DeepSeek API price change">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
     --bg: #0e1014;
@@ -403,7 +409,9 @@ async function loadHolidays() {
   const y = new Date(now()).getUTCFullYear();
   const results = await Promise.allSettled([y - 1, y, y + 1].map(async year => {
     const data = JSON.parse(await fetchText(HOLIDAY_URL(year)));
-    for (const d of data.days || []) if (d.isOffDay) state.holidays.set(d.date, d.name);
+    // A year not yet announced may be published as a file without days: not available.
+    if (!data.days?.length) throw new Error('no holidays for ' + year);
+    for (const d of data.days) if (d.isOffDay) state.holidays.set(d.date, d.name);
     return year;
   }));
   state.holidayYears = results.filter(r => r.status === 'fulfilled').map(r => r.value);
@@ -730,7 +738,9 @@ function render() {
       .map(([key, p]) => `<tr><td>${txt(key)}</td><td class="now">${fmtPrice(p[cls])}</td>${next ? `<td>${fmtPrice(p[kindCls(next.peak)])}</td>` : ''}</tr>`)
       .join('')}`).join('');
 
-  const missingYears = [new Date(t).getUTCFullYear(), new Date(next ? next.start : t).getUTCFullYear()]
+  // Years (Beijing dates) covered by anything shown: 7-day overview and upcoming changes.
+  const shownUntil = Math.max(dayRange(t, 6)[1], wide[Math.min(i + 4, wide.length - 1)].end) - 1;
+  const missingYears = [...new Set([t, shownUntil].map(x => +beijingDate(x).slice(0, 4)))]
     .filter(y => !state.holidayYears.includes(y));
 
   document.getElementById('app').innerHTML = `
@@ -775,7 +785,7 @@ function render() {
       ${txt('footPrices', {
         src: `<a href="${SOURCE_URL}" target="_blank" rel="noopener">api-docs.deepseek.com</a>`,
         via: `<b>${esc(via)}</b>`,
-        time: new Date(fetchedAt).toLocaleTimeString(LOCALE),
+        time: new Date(fetchedAt).toLocaleTimeString(LOCALE, { timeZone: tz() }),
       })}
       ${txt('footHolidays', {
         src: '<a href="https://github.com/NateScarlet/holiday-cn" target="_blank" rel="noopener">holiday-cn</a>',
